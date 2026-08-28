@@ -4,6 +4,7 @@ class UpdateManager {
     this.adRotator = adRotator;
     this.updateInterval = 10 * 60 * 1000; // 10 minutes in milliseconds
     this.intervalId = null;
+    this.isUpdating = false;
   }
 
   start() {
@@ -21,6 +22,12 @@ class UpdateManager {
   }
 
   async update() {
+    if (this.isUpdating) {
+      console.log('Previous content update is still running; skipping this cycle');
+      return;
+    }
+
+    this.isUpdating = true;
     const timestamp = new Date().toLocaleString('da-DK');
     console.log(`[${timestamp}] Updating content...`);
 
@@ -36,6 +43,8 @@ class UpdateManager {
     } catch (error) {
       console.error(`[${timestamp}] Update failed:`, error);
       // Continue with cached content, will retry in 10 minutes
+    } finally {
+      this.isUpdating = false;
     }
   }
 
@@ -58,23 +67,61 @@ class UpdateManager {
 
   async updateStaticAds() {
     try {
-      const response = await fetch('/api/ads');
+      const response = await fetch('/api/ads', { cache: 'no-store' });
+      if (!response.ok) throw new Error(`Ads request failed with status ${response.status}`);
       const data = await response.json();
 
       if (data.static && data.static.length > 0) {
-        data.static.forEach((url, index) => {
-          const img = document.getElementById(`static-ad-${index + 1}`);
-          if (img) {
-            // Add cache busting to force reload
-            const cacheBustedUrl = `${url}?t=${Date.now()}`;
-            img.src = cacheBustedUrl;
-          }
+        // New API responses preserve numbered slots. The fallback keeps this
+        // client compatible with an older server during deployment.
+        const slots = data.staticSlots || data.static.map((url, index) => ({
+          slot: index + 1,
+          url,
+          version: data.staticVersions ? data.staticVersions[url] : null
+        }));
+        const changes = slots
+          .filter(Boolean)
+          .map(ad => {
+            const img = document.getElementById(`static-ad-${ad.slot}`);
+            const mediaUrl = getAdMediaUrl(ad);
+            return { ad, img, mediaUrl };
+          })
+          .filter(change => change.img && change.img.dataset.mediaUrl !== change.mediaUrl);
+
+        if (changes.length === 0) {
+          console.log('Static ads are unchanged');
+          return;
+        }
+
+        const downloads = await Promise.all(
+          changes.map(change => this.downloadStaticImage(change.mediaUrl))
+        );
+
+        if (downloads.some(success => !success)) {
+          console.warn('Keeping the current static ads because an updated image is not ready');
+          return;
+        }
+
+        // Activate the complete set together. This avoids temporary duplicates
+        // when two numbered files have exchanged positions.
+        changes.forEach(({ img, mediaUrl }) => {
+          img.src = mediaUrl;
+          img.dataset.mediaUrl = mediaUrl;
         });
-        console.log(`Updated ${data.static.length} static ads`);
+        console.log(`Updated ${changes.length} changed static ad(s)`);
       }
     } catch (error) {
       console.error('Failed to update static ads:', error);
     }
+  }
+
+  downloadStaticImage(url) {
+    return new Promise(resolve => {
+      const image = new Image();
+      image.onload = () => resolve(true);
+      image.onerror = () => resolve(false);
+      image.src = url;
+    });
   }
 
   stop() {

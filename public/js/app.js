@@ -1,6 +1,7 @@
 // Main application initialization
 document.addEventListener('DOMContentLoaded', async () => {
   console.log('Infotavle application starting...');
+  enableAutoHideCursor();
 
   // Check for cache clearing query parameter
   const urlParams = new URLSearchParams(window.location.search);
@@ -13,9 +14,6 @@ document.addEventListener('DOMContentLoaded', async () => {
   const adRotator = new AdRotator('top-ad-display', 15000); // 15 seconds per ad
   const calendarRenderer = new CalendarRenderer('calendar-container');
   const updateManager = new UpdateManager(calendarRenderer, adRotator);
-
-  // Load static ads
-  loadStaticAds();
 
   // Start the update manager (loads initial data and schedules updates)
   updateManager.start();
@@ -35,28 +33,20 @@ async function clearCache() {
   }
 }
 
-async function loadStaticAds() {
-  try {
-    const response = await fetch('/api/ads');
-    const data = await response.json();
+function enableAutoHideCursor() {
+  const hideDelay = 3000;
+  let hideTimeout = null;
 
-    if (data.static && data.static.length > 0) {
-      data.static.forEach((url, index) => {
-        const img = document.getElementById(`static-ad-${index + 1}`);
-        if (img) {
-          img.src = url;
-          img.onerror = () => {
-            console.error(`Failed to load static ad ${index + 1}: ${url}`);
-            // Keep the img element but it will show broken image or alt text
-          };
-        }
-      });
+  const showCursorTemporarily = () => {
+    document.body.classList.remove('cursor-hidden');
+    if (hideTimeout) clearTimeout(hideTimeout);
 
-      console.log(`Loaded ${data.static.length} static ads`);
-    } else {
-      console.warn('No static ads found');
-    }
-  } catch (error) {
-    console.error('Error loading static ads:', error);
-  }
+    hideTimeout = setTimeout(() => {
+      document.body.classList.add('cursor-hidden');
+    }, hideDelay);
+  };
+
+  document.addEventListener('mousemove', showCursorTemporarily, { passive: true });
+  document.addEventListener('mousedown', showCursorTemporarily, { passive: true });
+  showCursorTemporarily();
 }

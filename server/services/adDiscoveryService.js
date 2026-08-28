@@ -1,4 +1,5 @@
 const axios = require('axios');
+const crypto = require('crypto');
 const NodeCache = require('node-cache');
 const config = require('../config/config');
 
@@ -9,14 +10,30 @@ class AdDiscoveryService {
   constructor() {
     this.baseUrl = config.adServer.url;
     this.cache = cache;
+    this.discoveryPromise = null;
   }
 
-  async checkFileExists(url) {
+  async getFileMetadata(url) {
     try {
-      const response = await axios.head(url, { timeout: 5000 });
-      return response.status === 200;
+      const response = await axios.head(url, {
+        timeout: 5000,
+        headers: { 'Cache-Control': 'no-cache' }
+      });
+      const validators = [
+        response.headers.etag,
+        response.headers['last-modified'],
+        response.headers['content-md5'],
+        response.headers['content-length']
+      ].filter(Boolean);
+
+      return {
+        exists: response.status === 200,
+        version: validators.length > 0
+          ? crypto.createHash('sha256').update(validators.join('|')).digest('hex').slice(0, 16)
+          : null
+      };
     } catch (error) {
-      return false;
+      return { exists: false, version: null };
     }
   }
 
@@ -25,7 +42,10 @@ class AdDiscoveryService {
       const propertiesUrl = `${this.baseUrl}/ad-durations.txt`;
       console.log(`Fetching ad durations from: ${propertiesUrl}`);
 
-      const response = await axios.get(propertiesUrl, { timeout: 5000 });
+      const response = await axios.get(propertiesUrl, {
+        timeout: 5000,
+        headers: { 'Cache-Control': 'no-cache' }
+      });
       const durations = {};
       let parsedCount = 0;
 
@@ -71,10 +91,10 @@ class AdDiscoveryService {
         const filename = `${config.adServer.rotatingPrefix}${number}${ext}`;
         const url = `${this.baseUrl}/${filename}`;
 
-        const exists = await this.checkFileExists(url);
+        const metadata = await this.getFileMetadata(url);
 
-        if (exists) {
-          rotatingAds.push({ url, number });
+        if (metadata.exists) {
+          rotatingAds.push({ url, number, version: metadata.version });
           found = true;
           consecutiveFailures = 0;
           console.log(`Found rotating ad: ${filename}`);
@@ -105,10 +125,10 @@ class AdDiscoveryService {
         const filename = `${config.adServer.staticPrefix}${i}${ext}`;
         const url = `${this.baseUrl}/${filename}`;
 
-        const exists = await this.checkFileExists(url);
+        const metadata = await this.getFileMetadata(url);
 
-        if (exists) {
-          staticAds.push(url);
+        if (metadata.exists) {
+          staticAds.push({ slot: i, url, version: metadata.version });
           found = true;
           console.log(`Found static ad: ${filename}`);
           break; // Found this number, move to next
@@ -131,10 +151,27 @@ class AdDiscoveryService {
       return cachedData;
     }
 
+    // Several browser components request /api/ads together. Share one remote
+    // metadata scan instead of issuing duplicate HEAD requests.
+    if (this.discoveryPromise) {
+      console.log('Waiting for ad discovery already in progress');
+      return this.discoveryPromise;
+    }
+
+    this.discoveryPromise = this.discoverFreshAds();
+
+    try {
+      return await this.discoveryPromise;
+    } finally {
+      this.discoveryPromise = null;
+    }
+  }
+
+  async discoverFreshAds() {
     console.log('Discovering ads from server...');
 
     try {
-      const [rotatingAdsData, staticAds, durations] = await Promise.all([
+      const [rotatingAdsData, staticAdsData, durations] = await Promise.all([
         this.discoverRotatingAds(),
         this.discoverStaticAds(),
         this.fetchAdDurations()
@@ -143,12 +180,29 @@ class AdDiscoveryService {
       // Map rotating ads with their durations
       const rotating = rotatingAdsData.map(ad => ({
         url: ad.url,
+        version: ad.version,
         duration: durations[ad.number] || 20000 // Default 20 seconds
       }));
+
+      // Keep the existing static URL array for clients that are already open,
+      // and provide versions separately for updated clients.
+      const staticAds = staticAdsData.map(ad => ad.url);
+      const staticVersions = Object.fromEntries(
+        staticAdsData.map(ad => [ad.url, ad.version])
+      );
+      const staticSlots = Array.from(
+        { length: config.adServer.staticCount },
+        (_, index) => {
+          const ad = staticAdsData.find(candidate => candidate.slot === index + 1);
+          return ad || null;
+        }
+      );
 
       const result = {
         rotating,
         static: staticAds,
+        staticVersions,
+        staticSlots,
         lastDiscovered: new Date().toISOString()
       };
 
@@ -170,6 +224,8 @@ class AdDiscoveryService {
       return {
         rotating: [],
         static: [],
+        staticVersions: {},
+        staticSlots: [],
         lastDiscovered: new Date().toISOString()
       };
     }

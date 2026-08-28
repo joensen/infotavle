@@ -4,6 +4,9 @@ const adDiscoveryService = require('../services/adDiscoveryService');
 
 router.get('/', async (req, res) => {
   try {
+    // The service has its own 10-minute cache. Do not let Chromium add another
+    // cache layer that can outlive the server-side refresh cycle.
+    res.set('Cache-Control', 'no-store');
     const data = await adDiscoveryService.discoverAds();
     res.json(data);
   } catch (error) {

@@ -8,6 +8,11 @@ body {
     overflow: auto;
 }
 
+body.cursor-hidden,
+body.cursor-hidden * {
+  cursor: none !important;
+}
+
 h1 {
     color: rgb(218, 197, 145);
     text-align: center;
