@@ -258,11 +258,6 @@ h1 {
     image-rendering: pixelated;
 }
 
-.fundraiser-payment strong {
-    display: block;
-    font-size: 4cqi;
-}
-
 /* Loading state */
 .loading {
     text-align: center;
