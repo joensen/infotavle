@@ -257,9 +257,14 @@ h1 {
     margin: 0;
 }
 
-.fundraiser-payment img {
+.fundraiser-payment a {
     display: block;
     width: min(100%, calc(26.4 * var(--fundraiser-unit)));
+}
+
+.fundraiser-payment img {
+    display: block;
+    width: 100%;
     height: auto;
     background: white;
     image-rendering: pixelated;
