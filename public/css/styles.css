@@ -170,20 +170,27 @@ h1 {
 }
 
 .fundraiser-ad {
-    display: grid;
-    grid-template-columns: minmax(0, 7fr) minmax(0, 5fr) minmax(0, 5fr);
-    align-items: center;
-    container-type: inline-size;
     background: #f7f0e2;
     color: #173c39;
     overflow: hidden;
+}
+
+.fundraiser-layout {
+    --fundraiser-unit: min(1cqi, 2.4cqb);
+    display: grid;
+    grid-template-columns: minmax(0, 7fr) minmax(0, 5fr) minmax(0, 5fr);
+    grid-template-rows: minmax(0, 1fr);
+    align-items: center;
+    aspect-ratio: var(--fundraiser-aspect-ratio, 16 / 9);
+    container-type: size;
 }
 
 .fundraiser-art {
     display: block;
     width: 100%;
     height: auto;
-    aspect-ratio: 1;
+    max-height: 100%;
+    object-fit: contain;
 }
 
 .fundraiser-counter {
@@ -191,8 +198,8 @@ h1 {
     place-content: center;
     justify-items: center;
     grid-template-columns: 1fr;
-    gap: 2cqi;
-    padding: 2cqi;
+    gap: calc(2 * var(--fundraiser-unit));
+    padding: calc(2 * var(--fundraiser-unit));
     text-align: center;
     font-variant-numeric: tabular-nums;
 }
@@ -201,7 +208,7 @@ h1 {
     --fundraiser-progress: 0%;
     display: grid;
     place-items: center;
-    width: 76%;
+    width: min(76%, calc(19.3 * var(--fundraiser-unit)));
     aspect-ratio: 1;
     border-radius: 50%;
     background: conic-gradient(#27715d var(--fundraiser-progress), #dadfd5 0);
@@ -210,26 +217,26 @@ h1 {
 .fundraiser-ring-center {
     display: grid;
     place-content: center;
-    gap: .55cqi;
+    gap: calc(.55 * var(--fundraiser-unit));
     width: 78%;
     aspect-ratio: 1;
     border-radius: 50%;
     background: #fffaf0;
-    font-size: 2.8cqi;
+    font-size: calc(2.8 * var(--fundraiser-unit));
 }
 
 #fundraiser-collected {
-    font-size: 4.15cqi;
+    font-size: calc(4.15 * var(--fundraiser-unit));
     white-space: nowrap;
 }
 
 .fundraiser-goal {
-    font-size: 3cqi;
+    font-size: calc(3 * var(--fundraiser-unit));
 }
 
 .fundraiser-status {
     margin: 0;
-    font-size: 1.8cqi;
+    font-size: calc(1.8 * var(--fundraiser-unit));
     color: #455e57;
 }
 
@@ -240,10 +247,10 @@ h1 {
 .fundraiser-payment {
     display: grid;
     justify-items: center;
-    gap: 1cqi;
-    padding: 1.5cqi;
+    gap: var(--fundraiser-unit);
+    padding: calc(1.5 * var(--fundraiser-unit));
     text-align: center;
-    font-size: 2.5cqi;
+    font-size: calc(2.5 * var(--fundraiser-unit));
 }
 
 .fundraiser-payment p {
@@ -252,7 +259,7 @@ h1 {
 
 .fundraiser-payment img {
     display: block;
-    width: 100%;
+    width: min(100%, calc(26.4 * var(--fundraiser-unit)));
     height: auto;
     background: white;
     image-rendering: pixelated;

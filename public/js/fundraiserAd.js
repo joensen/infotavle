@@ -1,6 +1,7 @@
 function startFundraiserAd() {
   const ad = document.getElementById('fundraiser-ad');
   const staticAd = document.getElementById('static-ad-4');
+  const neighboringAds = [3, 2, 1].map(slot => document.getElementById(`static-ad-${slot}`));
   const artwork = ad.querySelector('.fundraiser-art');
   const ring = ad.querySelector('.fundraiser-ring');
   const collected = document.getElementById('fundraiser-collected');
@@ -10,6 +11,21 @@ function startFundraiserAd() {
   const status = document.getElementById('fundraiser-status');
   const numberFormat = new Intl.NumberFormat('da-DK', { useGrouping: 'always' });
   const refreshInterval = 30_000;
+
+  function matchAdAspectRatio() {
+    const neighbor = neighboringAds.find(image => image.naturalWidth && image.naturalHeight);
+    if (neighbor) {
+      ad.style.setProperty('--fundraiser-aspect-ratio', `${neighbor.naturalWidth} / ${neighbor.naturalHeight}`);
+    } else {
+      ad.style.removeProperty('--fundraiser-aspect-ratio');
+    }
+  }
+
+  neighboringAds.forEach(image => {
+    image.addEventListener('load', matchAdAspectRatio);
+    image.addEventListener('error', matchAdAspectRatio);
+  });
+  matchAdAspectRatio();
 
   function showUnavailable() {
     status.textContent = goal.hidden ? 'Beløb midlertidigt utilgængeligt' : 'Viser senest hentede beløb';
