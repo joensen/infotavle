@@ -7,6 +7,7 @@ const calendarRouter = require('./routes/calendar');
 const adsRouter = require('./routes/ads');
 const calendarService = require('./services/calendarService');
 const adDiscoveryService = require('./services/adDiscoveryService');
+const { getFundraiser } = require('./services/fundraiserService');
 
 const app = express();
 const PORT = process.env.PORT || 3000;
@@ -21,6 +22,9 @@ app.use(express.static(path.join(__dirname, '../public')));
 // API routes
 app.use('/api/calendar', calendarRouter);
 app.use('/api/ads', adsRouter);
+app.get('/api/fundraiser', async (_req, res) => {
+  res.set('Cache-Control', 'no-store').json(await getFundraiser());
+});
 
 // Health check endpoint
 app.get('/health', (req, res) => {

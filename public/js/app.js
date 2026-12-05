@@ -15,6 +15,8 @@ document.addEventListener('DOMContentLoaded', async () => {
   const calendarRenderer = new CalendarRenderer('calendar-container');
   const updateManager = new UpdateManager(calendarRenderer, adRotator);
 
+  startFundraiserAd();
+
   // Start the update manager (loads initial data and schedules updates)
   updateManager.start();
 

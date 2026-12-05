@@ -86,7 +86,7 @@ class UpdateManager {
             const mediaUrl = getAdMediaUrl(ad);
             return { ad, img, mediaUrl };
           })
-          .filter(change => change.img && change.img.dataset.mediaUrl !== change.mediaUrl);
+          .filter(change => change.img && !change.img.hidden && change.img.dataset.mediaUrl !== change.mediaUrl);
 
         if (changes.length === 0) {
           console.log('Static ads are unchanged');

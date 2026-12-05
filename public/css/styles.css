@@ -159,6 +159,82 @@ h1 {
     margin-bottom: 0;
 }
 
+#static-ad-4,
+.fundraiser-ad {
+    margin-bottom: 0;
+}
+
+#static-ad-4[hidden],
+.fundraiser-ad[hidden] {
+    display: none;
+}
+
+.fundraiser-ad {
+    display: grid;
+    grid-template-columns: minmax(0, 9fr) minmax(0, 7fr);
+    container-type: inline-size;
+    background: #f7f0e2;
+    color: #173c39;
+    overflow: hidden;
+}
+
+.fundraiser-art {
+    display: block;
+    width: 100%;
+    height: auto;
+    aspect-ratio: 1;
+}
+
+.fundraiser-counter {
+    position: relative;
+    display: grid;
+    place-content: center;
+    justify-items: center;
+    grid-template-columns: 1fr;
+    gap: 2cqi;
+    padding: 2cqi;
+    text-align: center;
+    font-variant-numeric: tabular-nums;
+}
+
+.fundraiser-ring {
+    --fundraiser-progress: 0%;
+    display: grid;
+    place-items: center;
+    width: 76%;
+    aspect-ratio: 1;
+    border-radius: 50%;
+    background: conic-gradient(#27715d var(--fundraiser-progress), #dadfd5 0);
+}
+
+.fundraiser-ring-center {
+    display: grid;
+    place-content: center;
+    gap: .55cqi;
+    width: 78%;
+    aspect-ratio: 1;
+    border-radius: 50%;
+    background: #fffaf0;
+    font-size: 2.8cqi;
+}
+
+#fundraiser-collected {
+    font-size: 4.15cqi;
+    white-space: nowrap;
+}
+
+.fundraiser-goal {
+    font-size: 3cqi;
+}
+
+.fundraiser-status {
+    position: absolute;
+    inset: auto 1cqi 1.5cqi;
+    margin: 0;
+    font-size: 1.8cqi;
+    color: #455e57;
+}
+
 /* Loading state */
 .loading {
     text-align: center;
