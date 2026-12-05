@@ -1,29 +1,9 @@
 const refreshInterval = 20_000;
-const screenUrl = getScreenUrl(process.env.FUNDRAISER_URL);
+const screenUrl = 'https://indsamling.adra.dk/fundraisers/et-hjem-der-giver-tryghed-i-uganda-kq9jit/screen';
 let lastStats = null;
 let stale = false;
 let nextRefreshAt = 0;
 let refreshPromise = null;
-
-function getScreenUrl(value) {
-  if (!value) return null;
-
-  try {
-    const url = new URL(value);
-    if (!['https:', 'http:'].includes(url.protocol) || url.username || url.password) {
-      throw new Error('Expected a public fundraiser URL');
-    }
-
-    url.search = '';
-    url.hash = '';
-    url.pathname = url.pathname.replace(/\/+$/, '');
-    if (!url.pathname.endsWith('/screen')) url.pathname += '/screen';
-    return url;
-  } catch {
-    console.warn('Invalid FUNDRAISER_URL. The standard fourth ad will be used.');
-    return null;
-  }
-}
 
 function parseAmount(text) {
   const amount = text.replace(/&nbsp;|&#160;|&#xA0;/gi, ' ').trim()
@@ -66,8 +46,6 @@ async function refreshStats() {
 }
 
 async function getFundraiser() {
-  if (!screenUrl) return { enabled: false };
-
   if (Date.now() >= nextRefreshAt) {
     refreshPromise ||= refreshStats();
     await refreshPromise;
