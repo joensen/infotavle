@@ -171,7 +171,8 @@ h1 {
 
 .fundraiser-ad {
     display: grid;
-    grid-template-columns: minmax(0, 9fr) minmax(0, 7fr);
+    grid-template-columns: minmax(0, 7fr) minmax(0, 5fr) minmax(0, 5fr);
+    align-items: center;
     container-type: inline-size;
     background: #f7f0e2;
     color: #173c39;
@@ -186,7 +187,6 @@ h1 {
 }
 
 .fundraiser-counter {
-    position: relative;
     display: grid;
     place-content: center;
     justify-items: center;
@@ -228,11 +228,39 @@ h1 {
 }
 
 .fundraiser-status {
-    position: absolute;
-    inset: auto 1cqi 1.5cqi;
     margin: 0;
     font-size: 1.8cqi;
     color: #455e57;
+}
+
+.fundraiser-status:empty {
+    display: none;
+}
+
+.fundraiser-payment {
+    display: grid;
+    justify-items: center;
+    gap: 1cqi;
+    padding: 1.5cqi;
+    text-align: center;
+    font-size: 2.5cqi;
+}
+
+.fundraiser-payment p {
+    margin: 0;
+}
+
+.fundraiser-payment img {
+    display: block;
+    width: 100%;
+    height: auto;
+    background: white;
+    image-rendering: pixelated;
+}
+
+.fundraiser-payment strong {
+    display: block;
+    font-size: 4cqi;
 }
 
 /* Loading state */
